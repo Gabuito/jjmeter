@@ -72,7 +72,7 @@ Entregue uma pasta com os arquivos e um `delivery.json`:
     "ui_oil_meter": { "full": "oil_full.png", "empty": "oil_empty.png", "fill": "right" },
     "ui_icon_key": { "file": "icon_key.png" },
     "sfx_step": { "files": ["step_1.wav", "step_2.wav", "step_3.wav", "step_4.wav"] },
-    "bgm": { "files": ["bgm.wav"], "bpm": 96, "beats_per_bar": 4 }
+    "bgm": { "files": ["bgm.wav"], "bpm": 0, "beats_per_bar": 0 }
   }
 }
 ```
@@ -84,3 +84,4 @@ Entregue uma pasta com os arquivos e um `delivery.json`:
 - `legs` tem um item por quadro da corrida. `near` é a perna mais próxima de quem vê, `far` é a outra. `foot` é o tornozelo, `heel` o calcanhar e `toe` a ponta do pé, na linha da sola. `shoulder` e `hand` são o ombro e a mão do mesmo lado, e podem faltar se o braço não aparece. `support` diz qual perna apoia, ou `null` quando as duas estão no ar.
 - `muzzle` é a ponta da lanterna, de onde a luz sai.
 - `fill` diz para que lado o óleo enche: `right` ou `up`.
+- Os números do exemplo só mostram o formato. Troque todos pelos da sua entrega.
