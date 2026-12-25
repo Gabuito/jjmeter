@@ -34,6 +34,8 @@ button:disabled{opacity:.4;cursor:default}
 .play.on{box-shadow:inset 0 0 0 8px var(--on)}
 #pair.one{max-width:520px}
 #pair.stack{grid-template-columns:minmax(0,1fr)}
+/* O cenário aparece pixel a pixel, com rolagem, porque reduzido ele perde pixels. */
+#pair.stack .side{overflow-x:auto}#pair.stack img{width:960px;max-width:none}
 .clips{padding:12px;display:grid;gap:8px}.clips b{font-size:26px;line-height:1}
 .clips .play{min-height:44px;font-size:17px;font-weight:500;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;border:2px solid var(--on);border-radius:10px}
 .clips .play small{font-size:15px}.clips .play.on{box-shadow:none;background:var(--on);color:var(--c)}
@@ -43,6 +45,7 @@ button:disabled{opacity:.4;cursor:default}
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 22px}
 fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700;font-size:20px;padding:0;margin-bottom:10px}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+.opts.many{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 @media(max-width:480px){.opts button{padding:8px 6px}}
 .opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 label{display:block;font-weight:500;margin-bottom:6px}
@@ -162,7 +165,7 @@ function player(clip, name, it, label) {
 function sound(media, name, it) {
   if (!media.clips) return player(media, name, it);
   const list = media.clips.map(c => player(c, name, it, c.label));
-  return { node: el('div', { className: 'clips' }, el('b', { textContent: name }), ...list.map(p => p.node)), stop: () => list.forEach(p => p.stop()) };
+  return { node: el('div', { className: 'clips' }, name === '▶' ? '' : el('b', { textContent: name }), ...list.map(p => p.node)), stop: () => list.forEach(p => p.stop()) };
 }
 function motion(media) {
   const clips = media.clips || [media];
@@ -269,7 +272,7 @@ function draw(scroll = true) {
     $('tools').append(b);
   }
   $('questions').replaceChildren(...it.questions.map(q => {
-    const row = el('div', { className: 'opts' });
+    const row = el('div', { className: q.options.length > 3 ? 'opts many' : 'opts' });
     // Com q.none, dá para marcar várias opções, e q.none é o botão de "nenhuma delas".
     const said = () => answers[it.id]?.values?.[q.id];
     const picked = o => q.none ? (o.value ? said()?.includes(o.value) : said()?.length === 0) || false : said() === o.value;

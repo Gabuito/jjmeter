@@ -1,6 +1,7 @@
 """Aceite na primeira entrega: a pessoa marca, em cada rodada, as peças que não aceitaria sem ajuste.
 
 Montar: python -m bench.acceptance build OUT PASTA_RODADA_1 PASTA_RODADA_2 PASTA_RODADA_3 --id aceite-a
+Motivos: python -m bench.acceptance why OUT PASTA_RODADA_1 PASTA_RODADA_2 PASTA_RODADA_3 --id motivos-a
 Contar: python -m bench.acceptance tally --answers respostas.json --reports r1.json r2.json r3.json
 """
 
@@ -8,10 +9,13 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
+
 from .delivery import Delivery
-from .review import build_page
-from .session import KIND, media
-from .spec import PIECES
+from .measure.image import flatten
+from .review import _uri, build_page, motion_media, picture_media
+from .session import KIND, _ui_board, media
+from .spec import PIECES, SCENERY_LAYERS
 
 GOAL_PIECES, GOAL_ROUNDS = 19, 2
 AREAS = (  # área da peça, mídia que a mostra, nome na tela
@@ -50,6 +54,48 @@ def build(rounds: list[Path], session_id: str) -> str:
     return build_page({"id": session_id, "title": "Quais peças você aceita?", "intro": intro, "assets": assets, "items": items})
 
 
+HEARD = ("Artificial, de sintetizador", "Arenoso ou com ruído", "Bitizado", "Fraco, sem impacto", "Não combina com a ação", "Genérico")
+REASONS = (  # o que foi recusado, como mostrar, possíveis motivos
+    ("ui", "Ícones e medidor", ("Genéricos", "Difíceis de reconhecer", "Simples demais", "Acabamento amador", "Não parecem deste mundo", "Não parecem um conjunto", "Inteiro, o medidor está bom")),
+    ("scenery", "Cenário", ("O caminho some no fundo", "Carregado demais", "Falta profundidade", "Escala ou perspectiva estranha", "Formas repetidas", "Cores", "Parece ilustração, não fase")),
+    ("nara_idle", "Nara parada", ("Parada demais", "Movimento mecânico", "Proporções do corpo", "Pernas ou pés", "Rosto ou cabelo", "Lança e lanterna", "Falta personalidade")),
+    ("sfx_jump", "Salto", HEARD),
+    ("sfx_shot", "Tiro comum", HEARD),
+    ("sfx_charged_shot", "Tiro carregado", HEARD),
+)
+
+
+def _board(images: list[np.ndarray]) -> dict:
+    width = max(img.shape[1] for img in images)
+    images = [np.pad(img, ((0, 0), (0, width - img.shape[1]), (0, 0)), mode="edge") for img in images]
+    gap = np.zeros((6, width, images[0].shape[2]), np.uint8)
+    return picture_media(np.concatenate([part for img in images for part in (img, gap)][:-1]))
+
+
+def why(rounds: list[Path], session_id: str) -> str:
+    """Uma tela por peça recusada em todas as rodadas, com as versões juntas e motivos para marcar."""
+    ds = [Delivery(p) for p in rounds]
+    items = []
+    for pid, label, reasons in REASONS:
+        kind = "picture"
+        if pid == "ui":
+            shown = _board([_ui_board(d) for d in ds])
+        elif pid == "scenery":
+            shown = _board([flatten([d.layers()[k] for k in SCENERY_LAYERS]) for d in ds])
+        elif pid.startswith("sfx"):
+            kind = "sound"
+            files = [(d.root / d.entry(pid)["files"][0]).read_bytes() for d in ds]
+            shown = {"clips": [{"label": f"Rodada {n}", "src": _uri("audio/wav", f)} for n, f in enumerate(files, 1)]}
+        else:
+            kind = "motion"
+            shown = {"clips": [{**motion_media(d.sheet(pid)), "label": f"Rodada {n}"} for n, d in enumerate(ds, 1)]}
+        options = [{"value": r, "label": r} for r in reasons]
+        ask = {"id": "why", "text": "O que incomoda? Pode marcar mais de um.", "none": "Outro motivo", "options": options}
+        items.append({"id": pid, "kind": kind, "label": label, "questions": [ask], "stack": pid == "scenery", "a": shown})
+    intro = f"São {len(items)} telas com o que você recusou nas três rodadas. Marque o motivo. Se for outro, escreva em poucas palavras."
+    return build_page({"id": session_id, "title": "O que incomoda nestas peças?", "intro": intro, "items": items})
+
+
 def tally(answers: dict, eliminated: list[list[str]]) -> dict:
     """Uma peça eliminada pelo medidor conta como não aceita, mesmo que a pessoa a aceite."""
     rounds = []
@@ -68,17 +114,19 @@ def tally(answers: dict, eliminated: list[list[str]]) -> dict:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="Monta e conta o aceite por peça.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build")
-    b.add_argument("out", type=Path)
-    b.add_argument("rounds", type=Path, nargs="+")
-    b.add_argument("--id", default="aceite")
+    for name in ("build", "why"):
+        b = sub.add_parser(name)
+        b.add_argument("out", type=Path)
+        b.add_argument("rounds", type=Path, nargs="+")
+        b.add_argument("--id", required=True)
     t = sub.add_parser("tally")
     t.add_argument("--answers", type=Path, required=True)
     t.add_argument("--reports", type=Path, nargs="+", required=True)
     a = ap.parse_args(argv)
-    if a.cmd == "build":
+    if a.cmd != "tally":
+        page = {"build": build, "why": why}[a.cmd](a.rounds, a.id)
         a.out.mkdir(parents=True, exist_ok=True)
-        (a.out / "index.html").write_text(build(a.rounds, a.id), "utf-8")
+        (a.out / "index.html").write_text(page, "utf-8")
         print(a.out / "index.html")
         return
     read = lambda p: json.loads(p.read_text("utf-8"))  # noqa: E731

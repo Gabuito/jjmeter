@@ -109,3 +109,15 @@ def test_acceptance_counts_refused_and_eliminated_pieces(round_key, delivery):
     assert first["accepted"] == 23
     del every["r2-bgm"]
     assert acceptance.tally(every, [[], [], []])["goal"] == "incompleto"
+
+
+def test_reasons_page_shows_each_refused_piece(delivery):
+    page = acceptance.why([delivery, delivery], "teste")
+    assert all(label in page for _, label, _ in acceptance.REASONS)
+
+
+def test_interface_board_shows_the_whole_meter(delivery):
+    d = Delivery(delivery)
+    full = d.image(d.entry("ui_oil_meter")["full"])
+    h, w = full.shape[:2]
+    assert (session._ui_board(d)[8 : 8 + h, 8 : 8 + w][full[..., 3] > 0] == full[full[..., 3] > 0]).all()

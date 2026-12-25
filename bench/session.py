@@ -55,15 +55,23 @@ def _sheet_grid(d: Delivery, ids, columns: int = 6) -> np.ndarray:
 
 
 def _ui_board(d: Delivery) -> np.ndarray:
-    out = np.zeros((48, 160, 4), np.uint8)
-    out[:] = (74, 81, 96, 255)
+    """Medidor cheio, medidor vazio e ícones, um embaixo do outro e sem cortar nada."""
     e = d.entry("ui_oil_meter")
-    parts = [(d.image(e["full"]), 6, 4), (d.image(e["empty"]), 82, 4)]
-    parts += [(d.image(d.entry(f"ui_icon_{k}")["file"]), 6 + i * 24, 28) for i, k in enumerate(("light", "dash", "lens", "key"))]
-    for img, x, y in parts:
-        h, w = min(img.shape[0], 48 - y), min(img.shape[1], 160 - x)
-        m = img[:h, :w, 3] > 0
-        out[y : y + h, x : x + w][m] = img[:h, :w][m]
+    icons = [d.image(d.entry(f"ui_icon_{k}")["file"]) for k in ("light", "dash", "lens", "key")]
+    rows = [[d.image(e["full"])], [d.image(e["empty"])], icons]
+    gap = 8
+    width = max([160, *(sum(i.shape[1] + gap for i in row) + gap for row in rows)])
+    out = np.zeros((sum(max(i.shape[0] for i in row) + gap for row in rows) + gap, width, 4), np.uint8)
+    out[:] = (74, 81, 96, 255)
+    y = gap
+    for row in rows:
+        x = gap
+        for img in row:
+            h, w = img.shape[:2]
+            m = img[..., 3] > 0
+            out[y : y + h, x : x + w][m] = img[m]
+            x += w + gap
+        y += max(i.shape[0] for i in row) + gap
     return out
 
 
