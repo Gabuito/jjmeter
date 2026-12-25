@@ -100,28 +100,42 @@ def why(rounds: list[Path], session_id: str) -> str:
 STAGE_ONE = ("nara_idle", "scenery", "ui_icon_light", "ui_icon_dash", "ui_icon_lens", "ui_icon_key", "sfx_jump", "sfx_shot", "sfx_charged_shot")
 
 
-def stage_one(looks: Path, sounds: Path, session_id: str) -> str:
-    """As nove peças que a versão A não acertou em nenhuma rodada, feitas com o JJmeter."""
-    d, s = Delivery(looks), Delivery(sounds)
+def _looks(d: Delivery, tag: str = "", note: str = "") -> list[dict]:
+    """Três telas com as seis peças visuais de uma entrega."""
     names = {p.id: p.label for p in PIECES}
     icons = [d.image(d.entry(i)["file"]) for i in STAGE_ONE[2:6]]
     row = np.concatenate([np.pad(i, ((8, 8), (8, 8), (0, 0))) for i in icons], 1)
     board = np.full((*row.shape[:2], 4), (74, 81, 96, 255), np.uint8)
     board[row[..., 3] > 0] = row[row[..., 3] > 0]
-    clips = [{"label": f"{names[i]} {n}", "src": _uri("audio/wav", (s.root / f).read_bytes())} for i in STAGE_ONE[6:] for n, f in enumerate(s.entry(i)["files"], 1)]
     screens = (
         ("nara", "motion", "Nara parada", STAGE_ONE[:1], {"clips": [{**motion_media(d.sheet("nara_idle")), "label": "Nara"}]}),
         ("scenery", "picture", "Cenário", STAGE_ONE[1:2], picture_media(flatten([d.layers()[k] for k in SCENERY_LAYERS]))),
         ("icons", "picture", "Ícones: tiro de luz, impulso, lente e chave do farol", STAGE_ONE[2:6], picture_media(board)),
-        ("sfx", "sound", "Efeitos sonoros", STAGE_ONE[6:], {"clips": clips}),
     )
-    items = []
-    for key, kind, label, ids, shown in screens:
-        one = len(ids) == 1
-        ask = {"id": "refused", "text": "Você aceitaria sem ajuste?" if one else "Qual destas você não aceitaria sem ajuste?", "none": "Aceito" if one else "Aceito todas", "options": [{"value": i, "label": "Não aceito" if one else names[i]} for i in ids]}
-        items.append({"id": key, "kind": kind, "label": label, "questions": [ask], "stack": key == "scenery", "a": shown})
+    return [_ask(tag + key, kind, label + note, ids, names, shown) for key, kind, label, ids, shown in screens]
+
+
+def _ask(key: str, kind: str, label: str, ids: tuple, names: dict, shown: dict) -> dict:
+    one = len(ids) == 1
+    ask = {"id": "refused", "text": "Você aceitaria sem ajuste?" if one else "Qual destas você não aceitaria sem ajuste?", "none": "Aceito" if one else "Aceito todas", "options": [{"value": i, "label": "Não aceito" if one else names[i]} for i in ids]}
+    return {"id": key, "kind": kind, "label": label, "questions": [ask], "stack": "scenery" in key, "a": shown}
+
+
+def stage_one(looks: Path, sounds: Path, session_id: str) -> str:
+    """As nove peças que a versão A não acertou em nenhuma rodada, feitas com o JJmeter."""
+    s = Delivery(sounds)
+    names = {p.id: p.label for p in PIECES}
+    clips = [{"label": f"{names[i]} {n}", "src": _uri("audio/wav", (s.root / f).read_bytes())} for i in STAGE_ONE[6:] for n, f in enumerate(s.entry(i)["files"], 1)]
+    items = [*_looks(Delivery(looks)), _ask("sfx", "sound", "Efeitos sonoros", STAGE_ONE[6:], names, {"clips": clips})]
     intro = "São 4 telas com as nove peças do JJmeter. Marque só o que você não usaria no jogo do jeito que está. Use fones."
     return build_page({"id": session_id, "title": "Você aceita estas nove peças?", "intro": intro, "items": items})
+
+
+def looks_again(counted: Path, extra: Path, session_id: str) -> str:
+    """Repetição das seis peças visuais: a rodada que conta e, depois, uma extra."""
+    items = [*_looks(Delivery(counted), "r1-", " (rodada 1)"), *_looks(Delivery(extra), "r2-", " (rodada 2)")]
+    intro = "São 6 telas: três da rodada que conta para a meta e três de uma rodada extra. Marque só o que você não usaria no jogo do jeito que está."
+    return build_page({"id": session_id, "title": "Você aceita este visual?", "intro": intro, "items": items})
 
 
 def tally(answers: dict, eliminated: list[list[str]]) -> dict:
@@ -147,6 +161,11 @@ def main(argv=None) -> None:
     st.add_argument("looks", type=Path)
     st.add_argument("sounds", type=Path)
     st.add_argument("--id", required=True)
+    lk = sub.add_parser("looks")
+    lk.add_argument("out", type=Path)
+    lk.add_argument("looks", type=Path, metavar="contada")
+    lk.add_argument("sounds", type=Path, metavar="extra")
+    lk.add_argument("--id", required=True)
     for name in ("build", "why"):
         b = sub.add_parser(name)
         b.add_argument("out", type=Path)
@@ -156,9 +175,10 @@ def main(argv=None) -> None:
     t.add_argument("--answers", type=Path, required=True)
     t.add_argument("--reports", type=Path, nargs="+", required=True)
     a = ap.parse_args(argv)
-    if a.cmd == "stage":
+    if a.cmd in ("stage", "looks"):
         a.out.mkdir(parents=True, exist_ok=True)
-        (a.out / "index.html").write_text(stage_one(a.looks, a.sounds, a.id), "utf-8")
+        page = stage_one(a.looks, a.sounds, a.id) if a.cmd == "stage" else looks_again(a.looks, a.sounds, a.id)
+        (a.out / "index.html").write_text(page, "utf-8")
         print(a.out / "index.html")
         return 0
     if a.cmd != "tally":

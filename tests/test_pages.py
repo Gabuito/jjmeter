@@ -126,3 +126,8 @@ def test_interface_board_shows_the_whole_meter(delivery):
 def test_stage_one_page_asks_about_the_nine_pieces(delivery):
     page = acceptance.stage_one(delivery, delivery, "teste")
     assert all(f'"value": "{p}"' in page for p in acceptance.STAGE_ONE)
+
+
+def test_second_look_shows_both_rounds(delivery):
+    page = acceptance.looks_again(delivery, delivery, "teste")
+    assert "r1-scenery" in page and "r2-icons" in page and "sfx_jump" not in page
