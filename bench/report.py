@@ -112,6 +112,7 @@ def stride(r: Report, pid: str, m: motion.Locomotion):
     """Amplitude de uma corrida. Não elimina, porque um estilo pode pedir outra coisa."""
     r.at_least(pid, "Abertura da passada", m.spread, "run_spread", " perna")
     r.at_least(pid, "Altura do pé que ficou para trás", m.recovery, "run_recovery", " perna")
+    r.add(pid, "Inclinação do tronco (graus)", m.lean_deg, "informa; 13 pareceu pouco para uma corrida clássica", None)
     if m.arm_swing is None:
         r.add(pid, "Balanço dos braços", "não informado", "ombro e mão em “legs”", None)
         return

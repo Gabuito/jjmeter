@@ -30,6 +30,7 @@ class Locomotion:
     foot_turn_deg: float  # quanto o ângulo do pé muda no ciclo
     arm_swing: float | None  # alcance da mão, em comprimentos de perna; None se não informado
     arms_oppose: bool | None  # cada braço vai para o lado contrário da perna do mesmo lado
+    lean_deg: float | None  # inclinação média do tronco para a frente; None sem os ombros
 
 
 def _joints(sheet: Sheet) -> np.ndarray:
@@ -90,6 +91,16 @@ def _arms(sheet: Sheet, joints: np.ndarray, leg: float) -> tuple[float | None, b
     return (float(max(swings)), bool(opposed[int(np.argmax(swings))])) if swings else (None, None)
 
 
+def _lean(sheet: Sheet) -> float | None:
+    trunks = [
+        np.subtract(f[side]["shoulder"], f[side]["hip"]) for f in sheet.legs for side in LEGS if "shoulder" in f[side]
+    ]
+    if not trunks:
+        return None
+    x, y = np.mean(trunks, axis=0)
+    return float(np.degrees(np.arctan2(x, -y)))
+
+
 def locomotion(sheet: Sheet) -> Locomotion:
     joints = _joints(sheet)
     support = [f.get("support") for f in sheet.legs]
@@ -136,4 +147,5 @@ def locomotion(sheet: Sheet) -> Locomotion:
         foot_turn_deg=float(np.ptp(turn, axis=0).max()),
         arm_swing=arm_swing,
         arms_oppose=arms_oppose,
+        lean_deg=_lean(sheet),
     )

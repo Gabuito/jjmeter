@@ -117,10 +117,21 @@ def test_motion_rejected_by_a_person_is_rejected_by_the_meter(name):
 
 @pytest.mark.parametrize(
     "flaw, measure",
-    [("fixed_foot", "Giro do pé"), ("short_recovery", "Altura do pé"), ("stiff_arms", "Balanço dos braços")],
+    [("fixed_foot", "Giro do pé"), ("stiff_arms", "Balanço dos braços")],
 )
 def test_each_flaw_of_the_run_is_named(flaw, measure):
     assert any(line.startswith(measure) for line in second.judge_motion(gait.sheet("run", flaw), "run"))
+
+
+def test_second_calibration_verdicts_hold():
+    """A perna mais baixa atrás convenceu; o chiado mais forte no casco, não."""
+    assert not second.judge_motion(gait.sheet("run", "short_recovery"), "run")
+    hull, hissing = (x for name, _, x in second.clips() if name.startswith("hull"))
+    assert not second.judge_sound(hull, RATE) and second.judge_sound(hissing, RATE)
+
+
+def test_lean_is_measured():
+    assert locomotion(gait.sheet("run")).lean_deg == pytest.approx(gait.RUN.lean, abs=2)
 
 
 @pytest.mark.parametrize("name", gait.GAITS)
