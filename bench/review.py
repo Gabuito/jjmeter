@@ -73,6 +73,18 @@ def blind(items: list[dict], seed: int, prefix: str = "p") -> tuple[list[dict], 
     return page, key
 
 
+def singles(items: list[dict], seed: int, prefix: str = "p") -> tuple[list[dict], dict]:
+    """Sorteia a ordem de itens mostrados um a um. Cada item traz kind, label, questions, media e key."""
+    order = items[:]
+    random.Random(seed).shuffle(order)
+    page, key = [], {}
+    for i, it in enumerate(order, 1):
+        code = f"{prefix}{i:02d}"
+        page.append({"id": code, "kind": it["kind"], "label": it["label"], "questions": it["questions"], "a": it["media"]})
+        key[code] = it["key"]
+    return page, key
+
+
 def build_page(session: dict) -> str:
     data = json.dumps(session, ensure_ascii=False).replace("<", "\\u003c")
     staged = any(it["kind"] == "stage" for it in session["items"])

@@ -61,8 +61,8 @@ Entregue uma pasta com os arquivos e um `delivery.json`:
       "speed_px_s": 120,
       "legs": [
         {
-          "near": { "hip": [36, 34], "knee": [42, 44], "foot": [46, 55] },
-          "far": { "hip": [36, 34], "knee": [36, 46], "foot": [26, 50] },
+          "near": { "hip": [36, 34], "knee": [42, 44], "foot": [46, 55], "heel": [44, 58], "toe": [51, 58], "shoulder": [37, 20], "hand": [28, 30] },
+          "far": { "hip": [36, 34], "knee": [36, 46], "foot": [26, 50], "heel": [23, 50], "toe": [27, 57], "shoulder": [37, 20], "hand": [47, 24] },
           "support": "near"
         }
       ]
@@ -81,6 +81,6 @@ Entregue uma pasta com os arquivos e um `delivery.json`:
 - `anchor` é o ponto do quadro que toca o chão. Nos efeitos, é o centro.
 - `loop` diz se a animação recomeça sozinha.
 - `speed_px_s` é a velocidade da corrida, entre 60 e 200 pixels por segundo.
-- `legs` tem um item por quadro da corrida. `near` é a perna mais próxima de quem vê, `far` é a outra. `foot` é o tornozelo, e `support` diz qual perna apoia, ou `null` quando as duas estão no ar.
+- `legs` tem um item por quadro da corrida. `near` é a perna mais próxima de quem vê, `far` é a outra. `foot` é o tornozelo, `heel` o calcanhar e `toe` a ponta do pé, na linha da sola. `shoulder` e `hand` são o ombro e a mão do mesmo lado, e podem faltar se o braço não aparece. `support` diz qual perna apoia, ou `null` quando as duas estão no ar.
 - `muzzle` é a ponta da lanterna, de onde a luz sai.
 - `fill` diz para que lado o óleo enche: `right` ou `up`.

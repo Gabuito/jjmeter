@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .calibration import sounds, walker
+from .calibration import gait, sounds
 from .delivery import write_wav
 from .spec import GROUND_Y, SAMPLE_RATE
 
@@ -129,8 +129,8 @@ def build(out: Path) -> Path:
 
     foot, base, mid = (36, 58), (24, 48), (16, 16)
     sheet("nara_idle", [_figure(arm=a) for a in (0, 1, 2, 1)], 200, foot, True)
-    run = walker.sheet("run")
-    sheet("nara_run", [run.frames[i] for i in range(0, 12, 2)], 110, foot, True, speed_px_s=run.speed_px_s, legs=[run.legs[i] for i in range(0, 12, 2)])
+    run = gait.sheet("run")
+    sheet("nara_run", run.frames, run.durations_ms[0], run.anchor, True, speed_px_s=run.speed_px_s, legs=run.legs)
     sheet("nara_jump", [_figure(crouch=4), _figure(lean=1), _figure(crouch=2)], 160, foot)
     sheet("nara_dash", [_dash(), _dash()], 80, foot)
     sheet("nara_shoot", [_figure(lean=2), _figure(lean=0)], 90, foot, muzzle=[60, 30])

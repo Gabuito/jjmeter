@@ -108,6 +108,18 @@ def _pitch(frame: np.ndarray, rate: int) -> tuple[float, float]:
     return rate / (k + shift), float(b)
 
 
+def _beyond_partials(rest: np.ndarray, spare: int = 4) -> float:
+    """Energia que sobra depois de tirar as poucas parciais que vidro e sino têm fora da série.
+
+    O aliasing espalha dezenas de frequências, então quase nada dele cabe nesse desconto.
+    """
+    rest = rest.copy()
+    for _ in range(spare):
+        k = int(rest.argmax())
+        rest[max(k - 5, 0) : k + 6] = 0
+    return float(rest.sum())
+
+
 def grit_db(x: np.ndarray, rate: int) -> float | None:
     """Energia fora dos harmônicos, em trechos com uma nota parada. None se o som não tem nota clara.
 
@@ -140,7 +152,7 @@ def grit_db(x: np.ndarray, rate: int) -> float | None:
             key=lambda f: power[np.abs(freqs - f * np.maximum(np.round(freqs / f), 1)) > width].sum(),
         )
         outside = np.abs(freqs - best * np.maximum(np.round(freqs / best), 1)) > width
-        values.append(power[outside & (freqs > 40)].sum() / max(power.sum(), EPS))
+        values.append(_beyond_partials(np.where(outside & (freqs > 40), power, 0)) / max(power.sum(), EPS))
         weights.append(power.sum())
     if len(values) < 3:
         return None

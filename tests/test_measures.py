@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from bench.calibration import sounds, walker
+from bench.calibration import gait, second, sounds, walker
 from bench.measure import audio, image
 from bench.measure.motion import locomotion
 
@@ -91,6 +91,42 @@ def test_loop_click():
     whole = np.sin(2 * np.pi * 220 * t)
     assert not audio.loop_click(whole, RATE)
     assert audio.loop_click(whole[: -RATE // 880], RATE)
+
+
+def test_grit_forgives_the_few_partials_of_glass():
+    assert audio.grit_db(sounds.lantern_note_2(), RATE) < -60
+
+
+@pytest.mark.parametrize("pair", [p for p in PAIRS if PAIRS[p]["defect"]])
+def test_sound_limits_agree_with_the_first_calibration(pair):
+    """Limpos passam. Com defeito ficam fora, menos o chiado baixo no casco, que a pessoa preferiu."""
+    judge = lambda x: second.judge_sound(x, RATE) + (["final"] if audio.tail_db(x, RATE) > -40 else [])  # noqa: E731
+    assert not judge(PAIRS[pair]["clean"])
+    assert bool(judge(PAIRS[pair]["defective"])) == (pair != "hiss-hull")
+
+
+def test_new_sounds_pass_the_limits():
+    for x in (sounds.hull_step_2(), sounds.lantern_note_2(), sounds.light_shot_2()):
+        assert not second.judge_sound(x, RATE) and audio.tail_db(x, RATE) < -40
+
+
+@pytest.mark.parametrize("name", walker.GAITS)
+def test_motion_rejected_by_a_person_is_rejected_by_the_meter(name):
+    assert second.judge_motion(walker.sheet(name), name)
+
+
+@pytest.mark.parametrize(
+    "flaw, measure",
+    [("fixed_foot", "Giro do pé"), ("short_recovery", "Altura do pé"), ("stiff_arms", "Balanço dos braços")],
+)
+def test_each_flaw_of_the_run_is_named(flaw, measure):
+    assert any(line.startswith(measure) for line in second.judge_motion(gait.sheet("run", flaw), "run"))
+
+
+@pytest.mark.parametrize("name", gait.GAITS)
+def test_new_gaits_pass(name):
+    assert not second.judge_motion(gait.sheet(name), name)
+    assert locomotion(gait.sheet(name)).joints_off_sprite == 0
 
 
 @pytest.mark.parametrize("gait", walker.GAITS)

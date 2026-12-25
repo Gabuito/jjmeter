@@ -1,6 +1,8 @@
 """Boneco neutro que anda e corre, com e sem defeito, para calibrar o medidor de locomoção.
 
 Ele é feio de propósito: serve para julgar só o movimento. Não é Nara.
+Na primeira calibração, até o movimento sem defeito foi reprovado. O sucessor é o gait.py; este fica
+como exemplo do que o medidor precisa recusar.
 """
 
 import numpy as np
@@ -102,6 +104,9 @@ def sheet(gait: str, defect: str | None = None) -> Sheet:
         entry = {}
         for name, k in zip(("near", "far"), order):
             entry[name] = {"hip": hip.tolist(), "knee": knees[k].tolist(), "foot": ankles[k].tolist()}
+            entry[name] |= {"heel": (ankles[k] + [-2, 2]).tolist(), "toe": (ankles[k] + [5, 2]).tolist()}
+        entry["near"] |= {"shoulder": chest.tolist(), "hand": front_hand.tolist()}
+        entry["far"] |= {"shoulder": chest.tolist(), "hand": back_hand.tolist()}
         down = [name for name, k in zip(("near", "far"), order) if feet[k][2]]
         # No duplo apoio, vale a perna que acabou de pisar.
         if len(down) == 2:

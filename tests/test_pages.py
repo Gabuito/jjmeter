@@ -9,6 +9,7 @@ from bench import session
 from bench.assemble import WEB, assemble, stage_media
 from bench.calibration.build import build as build_calibration
 from bench.calibration.build import compare
+from bench.calibration import second
 from bench.delivery import Delivery
 
 
@@ -22,6 +23,17 @@ def test_calibration_page_does_not_leak_the_answers(tmp_path):
         assert word not in texts
     lines = compare(key, {c: {"values": {"bothers": "a" if k["a"] == "defective" else "b"}} for c, k in key.items() if k["defect"]})
     assert sum("percebeu o defeito" in line for line in lines) == 16
+
+
+def test_second_calibration_shows_one_item_at_a_time_and_hides_the_answers(tmp_path):
+    key = second.build(tmp_path)
+    page = (tmp_path / "index.html").read_text("utf-8")
+    data = json.loads(page.split('<script id="session" type="application/json">')[1].split("</script>")[0])
+    assert len(key) == len(data["items"]) == 10 and not any("b" in it for it in data["items"])
+    texts = json.dumps([{**it, "a": 0} for it in data["items"]])
+    assert not any(word in texts for word in ("fixed", "stiff", "hiss", "outside", "Giro"))
+    said = {c: {"values": {"convinces": "no" if k["outside"] else "yes"}} for c, k in key.items()}
+    assert all("de acordo" in line for line in second.compare(key, said))
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="precisa do Node")

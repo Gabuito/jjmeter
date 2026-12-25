@@ -119,6 +119,73 @@ def light_shot(square: bool = False) -> np.ndarray:
     return _fade(_room((x + ping) * env, 9, 0.15))
 
 
+# --- Segunda leva: menos pureza -------------------------------------------------
+# Na primeira calibração, o passo no casco com um pouco de ruído foi preferido ao limpo, e a nota
+# e o tiro sem defeito também incomodaram. Estas versões somam contato, corpo denso e espaço.
+
+
+def _plate(t, lowest, count, spread, decay, damping, seed):
+    """Corpo denso: muitos modos, irregulares, e os agudos somem antes dos graves."""
+    r = np.random.default_rng(seed)
+    f = lowest * (1 + spread * np.arange(count) ** 1.25) * r.uniform(0.96, 1.04, count)
+    f = f[f < 15000]
+    d = decay / (1 + (f / damping) ** 1.3)
+    g = r.uniform(0.35, 1, len(f)) / (1 + f / 900) ** 0.8
+    x = np.zeros_like(t)
+    for fi, di, gi, p in zip(f, d, g, r.uniform(0, 6.28, len(f))):
+        x += gi * np.sin(2 * np.pi * fi * t + p) * np.exp(-t / di)
+    return x / np.abs(x).max()
+
+
+def _burst(t, low, high, decay, seed, attack=0.0008):
+    """Contato: um sopro curtíssimo de ruído filtrado."""
+    x = np.random.default_rng(seed).normal(0, 1, len(t)) * np.exp(-t / decay) * (1 - np.exp(-t / attack))
+    x = signal.sosfilt(signal.butter(2, (low, high), "band", fs=RATE, output="sos"), x)
+    return x / np.abs(x).max()
+
+
+def hull_step_2() -> np.ndarray:
+    t = _t(1.1)
+    heel = _plate(t, 88, 46, 0.42, 0.30, 700, 5) * (1 - np.exp(-t / 0.0009))
+    thud = np.sin(2 * np.pi * (58 * t + 1.1 * (1 - np.exp(-t / 0.02)))) * np.exp(-t / 0.06)
+    x = 0.62 * heel + 0.55 * thud + 0.3 * _burst(t, 500, 5200, 0.007, 1)
+    # A sola assenta 70 ms depois do calcanhar, com um raspão de areia.
+    k = int(0.07 * RATE)
+    sole = 0.3 * _plate(t, 131, 40, 0.42, 0.16, 800, 6) + 0.16 * _burst(t, 700, 6000, 0.02, 2)
+    scuff = grains(1.1, 60, 0.05, (900, 5200), (0.0005, 0.002), 3, 0.07)
+    sole += 0.13 * scuff / np.abs(scuff).max()
+    x[k:] += sole[:-k]
+    return _fade(_room(x, 13, 0.22), 120)
+
+
+def light_shot_2() -> np.ndarray:
+    """Vidro que estala, ar que é empurrado e um corpo grave curto."""
+    t = _t(0.8)
+    crack = _burst(t, 2200, 11000, 0.006, 4, 0.0002)
+    glass = _plate(t, 1130, 14, 0.33, 0.16, 5200, 8) * (1 - np.exp(-t / 0.0005))
+    r = np.random.default_rng(9)
+    air = np.zeros_like(t)
+    for lo, hi, rise, fall in ((300, 900, 0.02, 0.11), (900, 2400, 0.012, 0.07), (2400, 6000, 0.006, 0.035)):
+        band = signal.sosfilt(signal.butter(2, (lo, hi), "band", fs=RATE, output="sos"), r.normal(0, 1, len(t)))
+        air += band / band.std() * (1 - np.exp(-t / rise)) * np.exp(-t / fall)
+    push = np.sin(2 * np.pi * (95 * t + 4.2 * (1 - np.exp(-t / 0.03)))) * np.exp(-t / 0.07)
+    x = 0.4 * crack + 0.42 * glass + 0.35 * air / np.abs(air).max() + 0.6 * push
+    return _fade(_room(x, 15, 0.3), 150)
+
+
+def lantern_note_2() -> np.ndarray:
+    """Vidro tocado: modos em pares quase iguais, que batem devagar entre si."""
+    t = _t(1.45)
+    x = np.zeros_like(t)
+    for ratio, gain, decay in ((1, 1, 0.55), (2.32, 0.42, 0.34), (4.25, 0.2, 0.18), (6.63, 0.1, 0.09), (9.38, 0.05, 0.05)):
+        f = 698.5 * ratio
+        for detune, share in ((-0.0011, 0.55), (0.0014, 0.45)):
+            x += gain * share * np.sin(2 * np.pi * f * (1 + detune) * t) * np.exp(-t / decay)
+    x *= 1 - np.exp(-t / 0.0015)
+    touch = _burst(t, 1500, 7000, 0.004, 6, 0.0003)
+    return _fade(_room(x + 0.16 * touch, 17, 0.35), 250)
+
+
 def with_hiss(x: np.ndarray, db: float, seed: int, follow: bool) -> np.ndarray:
     """Soma chiado. `follow` faz o chiado acompanhar o volume do som; sem ele, sobra na cauda."""
     r = np.random.default_rng(seed)

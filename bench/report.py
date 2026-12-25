@@ -42,7 +42,7 @@ class Report:
 
     def at_most(self, piece, measure, value, key, unit="", eliminatory=False):
         limit = self.limits[key]
-        if limit is None or value is None:
+        if limit is None or value is None:  # valor None = a medida não se aplica a esta peça
             self.add(piece, measure, value, "a definir na calibração" if limit is None else f"até {limit}{unit}", None)
         else:
             self.add(piece, measure, value, f"até {limit}{unit}", value <= limit, eliminatory)
@@ -97,15 +97,41 @@ def _sheet(r: Report, d: Delivery, pid: str):
     return s
 
 
-def _run(r: Report, sheet):
-    m = motion.locomotion(sheet)
-    pid = "nara_run"
+def feet(r: Report, pid: str, m: motion.Locomotion):
+    """Vale para qualquer deslocamento a pé."""
     r.at_most(pid, "Deslize dos pés", m.slide_px, "foot_slide_px", " px por quadro", True)
     r.at_most(pid, "Contato com o chão", m.contact_px, "ground_contact_px", " px", True)
     r.at_most(pid, "Troca de pernas", m.swaps, "leg_swaps", eliminatory=True)
     r.add(pid, "Alternância do apoio", "sim" if m.alternates else "não", "uma vez cada perna", m.alternates, True)
     r.at_most(pid, "Tamanho das pernas", m.leg_length_px, "leg_length_px", " px")
+    r.at_least(pid, "Giro do pé no ciclo", m.foot_turn_deg, "run_foot_turn_deg", " graus")
     r.add(pid, "Juntas fora do sprite", m.joints_off_sprite, "conferir por uma pessoa se maior que 0", None)
+
+
+def stride(r: Report, pid: str, m: motion.Locomotion):
+    """Amplitude de uma corrida. Não elimina, porque um estilo pode pedir outra coisa."""
+    r.at_least(pid, "Abertura da passada", m.spread, "run_spread", " perna")
+    r.at_least(pid, "Altura do pé que ficou para trás", m.recovery, "run_recovery", " perna")
+    if m.arm_swing is None:
+        r.add(pid, "Balanço dos braços", "não informado", "ombro e mão em “legs”", None)
+        return
+    r.at_least(pid, "Balanço dos braços", m.arm_swing, "run_arm_swing", " perna")
+    r.add(pid, "Braço contrário à perna", "sim" if m.arms_oppose else "não", "sim", m.arms_oppose)
+
+
+def _run(r: Report, sheet):
+    m = motion.locomotion(sheet)
+    feet(r, "nara_run", m)
+    stride(r, "nara_run", m)
+
+
+def texture(r: Report, pid: str, x: np.ndarray, rate: int, tag: str = ""):
+    """Chiado, som arenoso e som bitizado."""
+    r.at_most(pid, f"Chiado{tag}", audio.hiss_db(x, rate), "hiss_db", " dB")
+    r.at_most(pid, f"Som arenoso{tag}", audio.grit_db(x, rate), "grit_db", " dB")
+    r.at_least(pid, f"Níveis de volume{tag}", audio.levels(x), "min_levels")
+    r.at_most(pid, f"Amostras repetidas{tag}", audio.held_samples(x), "held_samples")
+    r.at_least(pid, f"Onda de dois níveis{tag}", audio.two_level_residual(x, rate), "two_level_residual")
 
 
 def _sound(r: Report, pid: str, clips):
@@ -124,13 +150,9 @@ def _sound(r: Report, pid: str, clips):
         else:
             r.at_most(pid, f"Duração{tag}", seconds, "sfx_max_s", " s", True)
             r.at_most(pid, f"Atraso{tag}", audio.onset_ms(x, rate), "onset_ms", " ms", True)
-            r.add(pid, f"Cauda{tag}", audio.tail_db(x, rate), "perto de -60 = termina em silêncio", None)
+            r.at_most(pid, f"Final do som{tag}", audio.tail_db(x, rate), "tail_db", " dB")
         r.at_most(pid, f"Pico{tag}", audio.peak_dbfs(x), "peak_dbfs", " dBFS", True)
-        r.at_most(pid, f"Chiado{tag}", audio.hiss_db(x, rate), "hiss_db", " dB")
-        r.at_most(pid, f"Som arenoso{tag}", audio.grit_db(x, rate), "grit_db", " dB")
-        r.at_least(pid, f"Níveis de volume{tag}", audio.levels(x), "min_levels")
-        r.at_most(pid, f"Amostras repetidas{tag}", audio.held_samples(x), "held_samples")
-        r.at_least(pid, f"Onda de dois níveis{tag}", audio.two_level_residual(x, rate), "two_level_residual")
+        texture(r, pid, x, rate, tag)
         r.add(pid, f"Pico achatado{tag}", audio.clipped(x), "conferir se maior que 0", None)
     if len(clips) > 1:
         dist = [audio.variation_db(a[0], b[0], a[1]) for a, b in combinations(clips, 2)]
