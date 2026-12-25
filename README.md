@@ -13,7 +13,7 @@ O projeto está na fase de prova de conceito. Este repositório ainda não tem o
 | Montador, `bench.assemble` | Coloca qualquer entrega no mesmo trecho jogável |
 | Avaliação, `bench.session` | Monta a página de comparação às cegas e conta os votos |
 
-O formato que os agentes recebem está em [docs/entrega.md](docs/entrega.md). Os limites das medidas ficam em `bench/limits.json`. Os que estão como `null` ainda não têm base e só informam. Os outros congelam depois da segunda calibração.
+O formato que os agentes recebem está em [docs/entrega.md](docs/entrega.md). Os limites das medidas ficam em `bench/limits.json`. Eles vêm das calibrações e do ensaio, e congelam antes da primeira rodada.
 
 ## Como usar
 
@@ -27,6 +27,7 @@ python -m bench.report deliveries/ensaio               # relatório de medidas
 python -m bench.assemble deliveries/ensaio out/trecho.html
 python -m bench.calibration.build out/calibracao       # primeira calibração, em pares
 python -m bench.calibration.second out/calibracao2     # segunda, um item por vez
+python -m bench.vices PASTA_DOS_MUNDOS out/ensaio     # o que o agente livre repete em bench/worlds
 python -m bench.session build --round 1 --a PASTA_A --b PASTA_B --about mundo.txt --seed 1 out/rodada1
 python -m bench.session tally --keys out/rodada1/key.json --answers respostas/*.json
 

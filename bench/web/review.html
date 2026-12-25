@@ -42,7 +42,8 @@ button:disabled{opacity:.4;cursor:default}
 .tag{padding:6px 14px 8px;font-weight:700;font-size:22px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 22px}
 fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700;font-size:20px;padding:0;margin-bottom:10px}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+@media(max-width:480px){.opts button{padding:8px 6px}}
 .opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 label{display:block;font-weight:500;margin-bottom:6px}
 textarea{width:100%;min-height:64px;font:inherit;color:inherit;background:none;border:2px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
@@ -209,7 +210,11 @@ function stage(m) {
   b.onclick = async () => { stopMedia(); await ready; await run.loadSound(); b.textContent = 'Recomeçar'; run.start(true); };
   return { node: el('div', {}, canvas, b), stop: () => run.stop(), kill: () => run.audio?.close() };
 }
-const MEDIA = { sound, motion, picture, stage };
+function world(m, name, it) {
+  const view = motion(m.sprite), sounds = [player(m.impact, 'Impacto', it, 'Impacto'), player(m.music, 'Música', it, 'Música')];
+  return { node: el('div', {}, view.node, el('div', { className: 'clips' }, ...sounds.map(p => p.node))), stop: () => sounds.forEach(p => p.stop()), kill: view.kill };
+}
+const MEDIA = { sound, motion, picture, stage, world };
 
 let shown = [];
 function draw(scroll = true) {
