@@ -1,0 +1,16 @@
+{
+  "note": "Planta do trecho. É igual para todas as entregas e acompanha os limites técnicos.",
+  "width": 960,
+  "height": 240,
+  "ground_y": 200,
+  "start_x": 40,
+  "platforms": [
+    { "x": 330, "width": 110, "y": 168, "is": "casco baixo" },
+    { "x": 490, "width": 120, "y": 150, "is": "casco alto" }
+  ],
+  "mast": { "x": 645, "width": 55, "bottom_y": 168, "is": "mastro baixo: só passa em impulso" },
+  "craca": { "x": 845, "wake_distance": 130 },
+  "door_x": 930,
+  "dash_height": 30,
+  "parallax": { "far": 0.3, "mid": 0.6, "game": 1 }
+}

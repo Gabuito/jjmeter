@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="claude:search" content="Teste às cegas em português: a pessoa ouve sons ou vê animações lado a lado, A e B, e responde perguntas curtas sobre cada par. Mostra um par por vez, com barra de progresso, e salva as respostas. Também chamado de teste A/B ou teste de escuta.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171c);--ink:light-dark(#15171c,#f3f3f0);--soft:light-dark(#5a5f6b,#a7acb8);--line:light-dark(#cfd2d9,#3a3f4a);--a:light-dark(#1f4fd1,#8fb0ff);--b:light-dark(#b5341c,#ff9d85);--on:light-dark(#ffffff,#15171c);--stage:#4a5160}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1080px;margin:auto;padding:0 max(16px,4vw)}
+header{padding-block:24px 12px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h2{font-size:clamp(24px,4vw,32px);line-height:1.1;margin:0}
+p{max-width:64ch;margin:0 0 10px}
+.soft{color:var(--soft)}
+#bar{display:flex;gap:3px;margin:16px 0 22px}
+#bar button{flex:1;min-height:0;height:26px;padding:9px 0;border:0;background:none;border-radius:0}
+#bar i{display:block;height:8px;border-radius:4px;background:var(--line)}
+#bar .done i{background:var(--ink)}#bar [aria-current] i{outline:2px solid var(--ink);outline-offset:3px}
+button{font:inherit;font-weight:500;color:inherit;background:none;border:2px solid var(--line);border-radius:10px;min-height:48px;padding:8px 18px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+#pair{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:12px}
+.side{border-radius:16px;overflow:hidden;background:var(--c);color:var(--on)}
+.side.a{--c:var(--a)}.side.b{--c:var(--b)}
+.side canvas,.side img{display:block;width:100%;background:var(--stage);image-rendering:pixelated}
+.play{width:100%;border:0;border-radius:0;color:inherit;display:grid;place-items:center;gap:4px;min-height:clamp(150px,26vw,240px);font-size:clamp(64px,13vw,120px);font-weight:700;line-height:1}
+.play small{font-size:17px;font-weight:500}
+.play.on{box-shadow:inset 0 0 0 8px var(--on)}
+#pair.stack{grid-template-columns:minmax(0,1fr)}
+.clips{padding:12px;display:grid;gap:8px}.clips b{font-size:26px;line-height:1}
+.clips .play{min-height:44px;font-size:17px;font-weight:500;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;border:2px solid var(--on);border-radius:10px}
+.clips .play small{font-size:15px}.clips .play.on{box-shadow:none;background:var(--on);color:var(--c)}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.about{border-left:0;margin:0 0 14px}
+.tag{padding:6px 14px 8px;font-weight:700;font-size:22px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 22px}
+fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:700;font-size:20px;padding:0;margin-bottom:10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label{display:block;font-weight:500;margin-bottom:6px}
+textarea{width:100%;min-height:64px;font:inherit;color:inherit;background:none;border:2px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
+nav{display:flex;gap:10px;justify-content:space-between;margin:18px 0 10px}
+#next{background:var(--ink);color:var(--bg);border-color:var(--ink);flex:0 1 260px}
+#state{min-height:1.5em;padding-bottom:28px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><p id="intro"></p></header>
+<main>
+<div id="bar" role="navigation" aria-label="Itens"></div>
+<section id="item">
+  <div class="head"><h2 id="label"></h2><span class="soft" id="count"></span></div>
+  <p id="about" class="about" hidden></p>
+  <div id="pair"></div>
+  <div class="tools" id="tools"></div>
+  <div id="questions"></div>
+  <div id="noted"><label for="note">Se quiser, diga o que percebeu (opcional)</label>
+  <textarea id="note" maxlength="500"></textarea></div>
+  <nav><button id="prev">Voltar</button><button id="next">Próximo</button></nav>
+</section>
+<section id="end" hidden>
+  <h2>Terminou, obrigado</h2>
+  <p id="endtext"></p>
+  <nav><button id="back">Rever respostas</button><button id="copy">Copiar respostas</button></nav>
+</section>
+<p id="state" class="soft" role="status"></p>
+</main>
+<script id="session" type="application/json">__SESSION__</script>
+<script>__PLAYER__</script>
+<script>
+{
+const S = JSON.parse(document.getElementById('session').textContent);
+const $ = id => document.getElementById(id);
+const KEY = 'review:' + S.id;
+const answers = {};
+let index = 0, stopMedia = () => {}, db = null, slow = false;
+
+$('title').textContent = S.title;
+$('intro').textContent = S.intro;
+try { Object.assign(answers, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+// Itens sem pergunta, como o trecho para assistir, contam como vistos ao passar por eles.
+const complete = it => it.questions.length ? it.questions.every(q => answers[it.id]?.values?.[q.id]) : !!answers[it.id]?.seen;
+
+// --- Gravação: banco da página quando existe, e sempre uma cópia neste navegador.
+const queue = {};
+let writing = false, failed = false;
+function save(it) {
+  try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch {}
+  queue[it.id] = true;
+  flush();
+}
+async function flush() {
+  if (!db || writing) return;
+  writing = true;
+  while (Object.keys(queue).length) {
+    const id = Object.keys(queue)[0];
+    delete queue[id];
+    try {
+      await db.doc('answers/' + S.id + '-' + id).set(JSON.parse(JSON.stringify({ session: S.id, item: id, ...answers[id] })));
+      failed = false;
+    } catch { failed = true; queue[id] = true; break; }
+  }
+  writing = false;
+  status();
+}
+function status() {
+  const n = S.items.filter(complete).length;
+  const where = !db ? 'As respostas estão guardadas só neste navegador.' : failed ? 'Não consegui salvar a última resposta. Ela está guardada neste navegador e vou tentar de novo na próxima.' : 'Respostas salvas.';
+  $('state').textContent = n ? `${n} de ${S.items.length} respondidos. ${where}` : '';
+  $('endtext').textContent = n === S.items.length
+    ? (db && !failed ? 'Suas respostas estão salvas. Você pode fechar esta página.' : 'Use “Copiar respostas” e cole na conversa.')
+    : `Faltam ${S.items.length - n}. Toque em “Rever respostas” para completar.`;
+}
+async function connect() {
+  try { db = await window.claude?.use?.('db') ?? null; } catch { db = null; }
+  if (!db) return status();
+  try {
+    const snap = await db.collection('answers').get();
+    for (const d of snap.docs) {
+      const v = d.data();
+      if (v.session === S.id && !answers[v.item]) answers[v.item] = { values: v.values, note: v.note, plays: v.plays, at: v.at, seen: v.seen };
+    }
+  } catch {}
+  for (const id in answers) queue[id] = true;
+  flush();
+  draw(false);
+}
+setInterval(() => failed && flush(), 15000);
+
+// --- Mídia
+const asset = src => src[0] === '@' ? S.assets[src.slice(1)] : src;
+const wide = m => Math.max(120, ...m.map(c => c.width / c.durations.length + 24));
+
+function player(clip, name, it, label) {
+  const audio = new Audio(asset(clip.src));
+  const hint = el('small', { textContent: 'Tocar' });
+  const b = el('button', { className: 'play', ariaLabel: `Tocar ${name} ${label || ''}` }, label || name, hint);
+  const off = () => { b.classList.remove('on'); hint.textContent = 'Tocar de novo'; };
+  const stop = () => { audio.pause(); if (b.classList.contains('on')) off(); };
+  audio.onended = off;
+  const start = async () => {
+    stopMedia(); audio.currentTime = 0;
+    b.classList.add('on'); hint.textContent = label ? 'Parar' : 'Tocando';
+    const a = answers[it.id] ??= { values: {} };
+    a.plays = (a.plays || 0) + 1;
+    try { await audio.play(); } catch { off(); hint.textContent = 'Toque para liberar o som'; }
+  };
+  b.onclick = () => label && b.classList.contains('on') ? stop() : start();
+  return { node: b, start, audio, stop };
+}
+function sound(media, name, it) {
+  if (!media.clips) return player(media, name, it);
+  const list = media.clips.map(c => player(c, name, it, c.label));
+  return { node: el('div', { className: 'clips' }, el('b', { textContent: name }), ...list.map(p => p.node)), stop: () => list.forEach(p => p.stop()) };
+}
+function motion(media) {
+  const clips = media.clips || [media];
+  const W = wide(clips), H = Math.max(80, ...clips.map(c => c.height + 16)), ground = H - 10;
+  const c = el('canvas', { width: W, height: H }), g = c.getContext('2d');
+  c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Animação em ciclo');
+  const images = clips.map(m => { const im = new Image(); im.src = asset(m.src); return im; });
+  let m = clips[0], img = images[0], i = 0, x = 0, left = 0, last = 0, raf = 0, dead = false;
+  const show = k => { m = clips[k]; img = images[k]; i = 0; x = 0; left = m.durations[0]; };
+  const paint = () => {
+    const w = m.width / m.durations.length, air = m.floating;
+    g.fillStyle = '#4a5160'; g.fillRect(0, 0, W, H);
+    if (!air) {
+      g.fillStyle = '#2b303b'; g.fillRect(0, ground, W, H - ground);
+      // Marcas fixas no chão: sem elas não dá para ver o pé escorregar.
+      for (let k = -1; k < W / 16 + 1; k++) {
+        const px = Math.round(k * 16 - (x % 16));
+        g.fillStyle = '#aeb6c4'; g.fillRect(px, ground, 2, 3);
+        if ((k + Math.floor(x / 16)) % 4 === 0) { g.fillStyle = '#7e8798'; g.fillRect(px, ground + 5, 9, 3); }
+      }
+    }
+    if (img.complete && img.naturalWidth) g.drawImage(img, i * w, 0, w, m.height, Math.round(W / 2 - m.anchor[0]), Math.round((air ? H / 2 : ground) - m.anchor[1]), w, m.height);
+  };
+  const tick = t => {
+    if (dead) return;
+    left -= Math.min(t - (last || t), 100) * (slow ? 0.4 : 1); last = t;
+    // O chão anda junto com a troca de quadro, para não criar deslize onde não há.
+    while (left <= 0) {
+      x += (m.speed || 0) * m.durations[i] / 1000; i = (i + 1) % m.durations.length;
+      left += m.durations[i] + (i === m.durations.length - 1 && m.loop === false ? 600 : 0);
+    }
+    paint(); raf = requestAnimationFrame(tick);
+  };
+  show(0); raf = requestAnimationFrame(tick);
+  return { node: c, show, names: clips.map(k => k.label), stop() {}, kill() { dead = true; cancelAnimationFrame(raf); } };
+}
+const picture = m => ({ node: el('img', { src: asset(m.src), alt: '' }), stop() {} });
+function stage(m) {
+  const deep = o => typeof o === 'string' ? (o[0] === '@' ? asset(o) : o) : Array.isArray(o) ? o.map(deep) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, deep(v)])) : o;
+  const canvas = el('canvas'), run = new Stage(canvas, deep(m)), ready = run.load();
+  canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Trecho do jogo');
+  const b = el('button', { className: 'play', textContent: 'Assistir' });
+  b.style.cssText = 'min-height:56px;font-size:20px';
+  run.onend = () => { b.textContent = 'Assistir de novo'; };
+  b.onclick = async () => { stopMedia(); await ready; await run.loadSound(); b.textContent = 'Recomeçar'; run.start(true); };
+  return { node: el('div', {}, canvas, b), stop: () => run.stop(), kill: () => run.audio?.close() };
+}
+const MEDIA = { sound, motion, picture, stage };
+
+let shown = [];
+function draw(scroll = true) {
+  shown.forEach(m => { m.stop(); m.kill?.(); });
+  const over = index >= S.items.length;
+  $('item').hidden = over; $('end').hidden = !over;
+  $('bar').replaceChildren(...S.items.map((it, i) => {
+    const b = el('button', { className: complete(it) ? 'done' : '', ariaLabel: `Item ${i + 1}` }, el('i'));
+    if (i === index) b.setAttribute('aria-current', 'step');
+    b.onclick = () => { index = i; draw(); };
+    return b;
+  }));
+  status();
+  if (over) { shown = []; return; }
+  const it = S.items[index], sides = ['a', 'b'].filter(k => it[k]);
+  $('label').textContent = it.label;
+  $('count').textContent = `${index + 1} de ${S.items.length}`;
+  $('pair').style.setProperty('--n', sides.length);
+  $('pair').className = it.stack ? 'stack' : '';
+  $('about').textContent = it.about || ''; $('about').hidden = !it.about;
+  shown = sides.map(k => MEDIA[it.kind](it[k], sides.length > 1 ? k.toUpperCase() : '▶', it));
+  stopMedia = () => shown.forEach(m => m.stop());
+  $('pair').replaceChildren(...sides.map((k, i) => {
+    const box = el('div', { className: 'side ' + k }, shown[i].node);
+    if (it.kind !== 'sound' && sides.length > 1) box.append(el('div', { className: 'tag', textContent: k.toUpperCase() }));
+    return box;
+  }));
+  $('tools').replaceChildren();
+  if (shown[0].names?.length > 1) {
+    const chips = shown[0].names.map((name, k) => {
+      const b = el('button', { textContent: name });
+      b.setAttribute('aria-pressed', k === 0);
+      b.onclick = () => { shown.forEach(m => m.show(k)); chips.forEach(c => c.setAttribute('aria-pressed', c === b)); };
+      return b;
+    });
+    $('tools').append(...chips);
+  }
+  if (it.kind === 'sound' && sides.length > 1 && !it.a.clips) {
+    const both = el('button', { textContent: 'Tocar A e depois B' });
+    both.onclick = async () => {
+      const pair = shown;
+      await pair[0].start();
+      pair[0].audio.addEventListener('ended', () => setTimeout(() => pair === shown && pair[1].start(), 350), { once: true });
+    };
+    $('tools').append(both);
+  }
+  if (it.kind === 'motion') {
+    const b = el('button', { textContent: 'Câmera lenta' });
+    b.setAttribute('aria-pressed', slow);
+    b.onclick = () => { slow = !slow; b.setAttribute('aria-pressed', slow); b.textContent = slow ? 'Velocidade normal' : 'Câmera lenta'; };
+    if (slow) b.textContent = 'Velocidade normal';
+    $('tools').append(b);
+  }
+  $('questions').replaceChildren(...it.questions.map(q => {
+    const row = el('div', { className: 'opts' });
+    row.append(...q.options.map(o => {
+      const b = el('button', { textContent: o.label });
+      b.setAttribute('aria-pressed', answers[it.id]?.values?.[q.id] === o.value);
+      b.onclick = () => {
+        const a = answers[it.id] ??= { values: {} };
+        a.values = { ...a.values, [q.id]: o.value }; a.at = new Date().toISOString();
+        for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+        save(it); $('next').disabled = !complete(it); status();
+        $('bar').children[index].className = complete(it) ? 'done' : '';
+      };
+      return b;
+    }));
+    return el('fieldset', {}, el('legend', { textContent: q.text }), row);
+  }));
+  $('note').value = answers[it.id]?.note || '';
+  $('prev').disabled = index === 0;
+  $('next').disabled = it.questions.length > 0 && !complete(it);
+  $('noted').hidden = !it.questions.length;
+  $('next').textContent = index === S.items.length - 1 ? 'Concluir' : 'Próximo';
+  if (scroll) scrollTo({ top: 0 });
+}
+$('note').onchange = () => {
+  const it = S.items[index]; if (!it) return;
+  const a = answers[it.id] ??= { values: {} };
+  a.note = $('note').value; save(it);
+};
+$('prev').onclick = () => { index--; draw(); };
+$('next').onclick = () => {
+  const it = S.items[index];
+  if (!it.questions.length) (answers[it.id] ??= { values: {} }).seen = true;
+  $('note').onchange(); index++; draw();
+};
+$('back').onclick = () => { const k = S.items.findIndex(it => !complete(it)); index = Math.max(k, 0); draw(); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify({ session: S.id, answers })); $('copy').textContent = 'Copiado'; }
+  catch { $('copy').textContent = 'Não consegui copiar'; }
+};
+const first = S.items.findIndex(it => !complete(it));
+index = first < 0 ? S.items.length : first;
+draw(false);
+connect();
+}
+</script>
+</body>
+</html>

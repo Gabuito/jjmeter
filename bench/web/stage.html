@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#15171c;color:#f3f3f0;font:16px/1.5 system-ui,sans-serif;display:grid;justify-items:center;align-content:center;gap:14px;padding:16px}
+canvas{width:min(960px,100%,calc((100vh - 170px)*4/3));image-rendering:pixelated;background:#000;display:block}
+div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:inherit;color:inherit;background:none;border:2px solid #4a5160;border-radius:10px;min-height:48px;min-width:56px;padding:6px 16px;touch-action:none;user-select:none}
+button:focus-visible{outline:3px solid #8fb0ff;outline-offset:2px}
+p{margin:0;color:#a7acb8;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="screen" aria-label="Trecho jogável"></canvas>
+<div><button id="watch">Assistir</button><button id="play">Jogar</button></div>
+<div id="pad" hidden><button data-k="left" aria-label="Esquerda">←</button><button data-k="right" aria-label="Direita">→</button><button data-k="jump">Saltar</button><button data-k="dash">Impulso</button><button data-k="fire">Atirar</button></div>
+<p id="help">“Assistir” mostra sempre a mesma sequência. “Jogar” usa as setas, Z para saltar, C para impulso e X para atirar. Segure X para carregar.</p>
+<script id="data" type="application/json">__DATA__</script>
+<script>__PLAYER__</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const stage = new Stage($('screen'), JSON.parse($('data').textContent));
+const ready = stage.load().catch(() => { $('help').textContent = 'Não consegui abrir as imagens desta entrega.'; });
+window.stage = stage;
+const begin = async auto => { await ready; await stage.loadSound(); $('pad').hidden = auto; stage.start(auto); };
+$('watch').onclick = () => begin(true);
+$('play').onclick = () => begin(false);
+const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', z: 'jump', x: 'fire', c: 'dash' };
+for (const [type, on] of [['keydown', true], ['keyup', false]]) addEventListener(type, e => {
+  const k = map[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (k && stage.running) { stage.keys[k] = on; e.preventDefault(); }
+});
+for (const b of document.querySelectorAll('[data-k]')) {
+  b.onpointerdown = () => { stage.keys[b.dataset.k] = true; };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => { stage.keys[b.dataset.k] = false; };
+}
+}
+</script>
+</body>
+</html>
