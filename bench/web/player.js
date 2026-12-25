@@ -252,6 +252,6 @@ class Stage {
     const w = up ? full.width : Math.round(full.width * this.nara.oil), h = up ? Math.round(full.height * this.nara.oil) : full.height;
     const y = up ? full.height - h : 0;
     if (w && h) g.drawImage(full, 0, y, w, h, 8, 8 + y, w, h);
-    ['ui_icon_light', 'ui_icon_dash', 'ui_icon_lens', 'ui_icon_key'].forEach((k, i) => g.drawImage(this.images[k], 320 - 8 - (4 - i) * 19, 8));
+    ['ui_icon_light', 'ui_icon_dash', 'ui_icon_lens', 'ui_icon_key'].forEach((k, i) => g.drawImage(this.images[k], 320 - 8 - (4 - i) * (this.images[k].width + 3), 8));
   }
 }
