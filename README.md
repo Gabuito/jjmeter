@@ -13,7 +13,7 @@ O projeto está na fase de prova de conceito. Este repositório ainda não tem o
 | Montador, `bench.assemble` | Coloca qualquer entrega no mesmo trecho jogável |
 | Avaliação, `bench.session` | Monta a página de comparação às cegas e conta os votos |
 
-O formato que os agentes recebem está em [docs/entrega.md](docs/entrega.md). Os limites das medidas ficam em `bench/limits.json`. Eles vêm das calibrações e do ensaio, e congelam antes da primeira rodada.
+O formato que os agentes recebem está em [docs/entrega.md](docs/entrega.md). Os limites das medidas ficam em `bench/limits.json`. Eles vêm das calibrações e do ensaio, e estão congelados desde 25/12/2026, antes da primeira rodada.
 
 ## Como usar
 
@@ -41,6 +41,7 @@ python -m pytest
 - Nenhuma medida diz se algo é bonito ou marcante. Elas apontam defeitos, e quem julga são pessoas.
 - As medidas de som não eliminam peças, porque ainda podem confundir textura com defeito. Um impulso feito de vento, por exemplo, aparece como chiado.
 - A posição das pernas é informada por quem fez a animação. O medidor confere se há sprite naquele ponto, mas uma pessoa ainda precisa olhar uma amostra.
+- Em música, o chiado só informa. No ensaio, a pessoa ouviu “som arenoso” em duas músicas com vassourinhas longas, e nenhuma medida separou as duas das outras.
 - Passar nas medidas não quer dizer agradar. Na primeira calibração, sons sem defeito também incomodaram, porque eram puros demais.
 - A amplitude da corrida (abertura, perna que fica para trás, giro do pé, braços) não elimina, porque um estilo pode pedir outra coisa.
 - Os pares de calibração têm defeitos criados de propósito. Acertar neles não prova que o medidor acerta em sons e animações feitos por agentes.

@@ -5,7 +5,7 @@ import pytest
 from PIL import Image
 
 from bench.delivery import Delivery, DeliveryError
-from bench.report import measure, to_text
+from bench.report import LIMITS, measure, to_text
 from bench.spec import PIECES
 
 
@@ -21,6 +21,10 @@ def edit(root, fn):
     data = json.loads(path.read_text("utf-8"))
     fn(data["pieces"])
     path.write_text(json.dumps(data), "utf-8")
+
+
+def test_limits_are_frozen_and_complete():
+    assert LIMITS["frozen"] and None not in LIMITS.values()
 
 
 def test_has_26_pieces(delivery):

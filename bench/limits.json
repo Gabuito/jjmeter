@@ -1,6 +1,6 @@
 {
-  "frozen": false,
-  "note": "Limites do protocolo 2.1. Som e corrida vêm das duas calibrações com Gabu. Os valores run_* descrevem uma corrida clássica e não eliminam. Os limites sfx_* vêm do ensaio em 10 mundos: impactos de materiais diferentes ficaram abaixo de 0.982 de semelhança e acima de 9 dB de variação.",
+  "frozen": true,
+  "note": "Congelados em 2026-12-25, antes da primeira rodada. Limites do protocolo 2.1. Som e corrida vêm das duas calibrações com Gabu. Os valores run_* descrevem uma corrida clássica e não eliminam. Os limites sfx_* vêm do ensaio em 10 mundos: impactos de materiais diferentes ficaram abaixo de 0.982 de semelhança e acima de 9 dB de variação.",
   "colors_per_piece": 15,
   "colors_per_scenery_layer": 64,
   "frames": [2, 10],

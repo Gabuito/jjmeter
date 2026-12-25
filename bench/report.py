@@ -128,7 +128,12 @@ def _run(r: Report, sheet):
 
 def texture(r: Report, pid: str, x: np.ndarray, rate: int, tag: str = ""):
     """Chiado, som arenoso e som bitizado."""
-    r.at_most(pid, f"Chiado{tag}", audio.hiss_db(x, rate), "hiss_db", " dB")
+    if pid == "bgm":
+        # No ensaio, duas músicas com mais ruído que o limite convenceram, porque era percussão,
+        # e uma com menos soou arenosa por causa de vassourinhas longas. Aqui só o ouvido decide.
+        r.add(pid, "Chiado", audio.hiss_db(x, rate), "informa: percussão também aparece aqui", None)
+    else:
+        r.at_most(pid, f"Chiado{tag}", audio.hiss_db(x, rate), "hiss_db", " dB")
     r.at_most(pid, f"Som arenoso{tag}", audio.grit_db(x, rate), "grit_db", " dB")
     r.at_least(pid, f"Níveis de volume{tag}", audio.levels(x), "min_levels")
     r.at_most(pid, f"Amostras repetidas{tag}", audio.held_samples(x), "held_samples")
