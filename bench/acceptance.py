@@ -2,6 +2,7 @@
 
 Montar: python -m bench.acceptance build OUT PASTA_RODADA_1 PASTA_RODADA_2 PASTA_RODADA_3 --id aceite-a
 Motivos: python -m bench.acceptance why OUT PASTA_RODADA_1 PASTA_RODADA_2 PASTA_RODADA_3 --id motivos-a
+Etapa 1: python -m bench.acceptance stage OUT PASTA_IMAGENS PASTA_SONS --id etapa-1
 Contar: python -m bench.acceptance tally --answers respostas.json --reports r1.json r2.json r3.json
 """
 
@@ -96,6 +97,33 @@ def why(rounds: list[Path], session_id: str) -> str:
     return build_page({"id": session_id, "title": "O que incomoda nestas peças?", "intro": intro, "items": items})
 
 
+STAGE_ONE = ("nara_idle", "scenery", "ui_icon_light", "ui_icon_dash", "ui_icon_lens", "ui_icon_key", "sfx_jump", "sfx_shot", "sfx_charged_shot")
+
+
+def stage_one(looks: Path, sounds: Path, session_id: str) -> str:
+    """As nove peças que a versão A não acertou em nenhuma rodada, feitas com o JJmeter."""
+    d, s = Delivery(looks), Delivery(sounds)
+    names = {p.id: p.label for p in PIECES}
+    icons = [d.image(d.entry(i)["file"]) for i in STAGE_ONE[2:6]]
+    row = np.concatenate([np.pad(i, ((8, 8), (8, 8), (0, 0))) for i in icons], 1)
+    board = np.full((*row.shape[:2], 4), (74, 81, 96, 255), np.uint8)
+    board[row[..., 3] > 0] = row[row[..., 3] > 0]
+    clips = [{"label": f"{names[i]} {n}", "src": _uri("audio/wav", (s.root / f).read_bytes())} for i in STAGE_ONE[6:] for n, f in enumerate(s.entry(i)["files"], 1)]
+    screens = (
+        ("nara", "motion", "Nara parada", STAGE_ONE[:1], {"clips": [{**motion_media(d.sheet("nara_idle")), "label": "Nara"}]}),
+        ("scenery", "picture", "Cenário", STAGE_ONE[1:2], picture_media(flatten([d.layers()[k] for k in SCENERY_LAYERS]))),
+        ("icons", "picture", "Ícones: tiro de luz, impulso, lente e chave do farol", STAGE_ONE[2:6], picture_media(board)),
+        ("sfx", "sound", "Efeitos sonoros", STAGE_ONE[6:], {"clips": clips}),
+    )
+    items = []
+    for key, kind, label, ids, shown in screens:
+        one = len(ids) == 1
+        ask = {"id": "refused", "text": "Você aceitaria sem ajuste?" if one else "Qual destas você não aceitaria sem ajuste?", "none": "Aceito" if one else "Aceito todas", "options": [{"value": i, "label": "Não aceito" if one else names[i]} for i in ids]}
+        items.append({"id": key, "kind": kind, "label": label, "questions": [ask], "stack": key == "scenery", "a": shown})
+    intro = "São 4 telas com as nove peças do JJmeter. Marque só o que você não usaria no jogo do jeito que está. Use fones."
+    return build_page({"id": session_id, "title": "Você aceita estas nove peças?", "intro": intro, "items": items})
+
+
 def tally(answers: dict, eliminated: list[list[str]]) -> dict:
     """Uma peça eliminada pelo medidor conta como não aceita, mesmo que a pessoa a aceite."""
     rounds = []
@@ -114,6 +142,11 @@ def tally(answers: dict, eliminated: list[list[str]]) -> dict:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="Monta e conta o aceite por peça.")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    st = sub.add_parser("stage")
+    st.add_argument("out", type=Path)
+    st.add_argument("looks", type=Path)
+    st.add_argument("sounds", type=Path)
+    st.add_argument("--id", required=True)
     for name in ("build", "why"):
         b = sub.add_parser(name)
         b.add_argument("out", type=Path)
@@ -123,6 +156,11 @@ def main(argv=None) -> None:
     t.add_argument("--answers", type=Path, required=True)
     t.add_argument("--reports", type=Path, nargs="+", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "stage":
+        a.out.mkdir(parents=True, exist_ok=True)
+        (a.out / "index.html").write_text(stage_one(a.looks, a.sounds, a.id), "utf-8")
+        print(a.out / "index.html")
+        return 0
     if a.cmd != "tally":
         page = {"build": build, "why": why}[a.cmd](a.rounds, a.id)
         a.out.mkdir(parents=True, exist_ok=True)

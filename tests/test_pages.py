@@ -121,3 +121,8 @@ def test_interface_board_shows_the_whole_meter(delivery):
     full = d.image(d.entry("ui_oil_meter")["full"])
     h, w = full.shape[:2]
     assert (session._ui_board(d)[8 : 8 + h, 8 : 8 + w][full[..., 3] > 0] == full[full[..., 3] > 0]).all()
+
+
+def test_stage_one_page_asks_about_the_nine_pieces(delivery):
+    page = acceptance.stage_one(delivery, delivery, "teste")
+    assert all(f'"value": "{p}"' in page for p in acceptance.STAGE_ONE)
