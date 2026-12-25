@@ -270,13 +270,22 @@ function draw(scroll = true) {
   }
   $('questions').replaceChildren(...it.questions.map(q => {
     const row = el('div', { className: 'opts' });
-    row.append(...q.options.map(o => {
+    // Com q.none, dá para marcar várias opções, e q.none é o botão de "nenhuma delas".
+    const said = () => answers[it.id]?.values?.[q.id];
+    const picked = o => q.none ? (o.value ? said()?.includes(o.value) : said()?.length === 0) || false : said() === o.value;
+    const options = q.none ? [{ label: q.none, value: '' }, ...q.options] : q.options;
+    row.append(...options.map(o => {
       const b = el('button', { textContent: o.label });
-      b.setAttribute('aria-pressed', answers[it.id]?.values?.[q.id] === o.value);
+      b.setAttribute('aria-pressed', picked(o));
       b.onclick = () => {
         const a = answers[it.id] ??= { values: {} };
-        a.values = { ...a.values, [q.id]: o.value }; a.at = new Date().toISOString();
-        for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+        let value = o.value;
+        if (q.none) {
+          const kept = (said() || []).filter(v => v !== o.value);
+          value = !o.value ? [] : picked(o) ? kept : [...kept, o.value];
+        }
+        a.values = { ...a.values, [q.id]: value }; a.at = new Date().toISOString();
+        [...row.children].forEach((x, i) => x.setAttribute('aria-pressed', picked(options[i])));
         save(it); $('next').disabled = !complete(it); status();
         $('bar').children[index].className = complete(it) ? 'done' : '';
       };

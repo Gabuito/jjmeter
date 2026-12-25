@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from bench import session
+from bench import acceptance, session
 from bench.assemble import WEB, assemble, stage_media
 from bench.calibration.build import build as build_calibration
 from bench.calibration.build import compare
@@ -97,3 +97,15 @@ def test_tally_when_a_wins_or_everything_is_generic(round_key):
 
 def test_tally_waits_for_all_votes(round_key):
     assert session.tally(round_key, [fill(round_key)])["goals"].startswith("incompleto")
+
+
+def test_acceptance_counts_refused_and_eliminated_pieces(round_key, delivery):
+    page = acceptance.build([delivery], "teste")
+    assert page.count('"none"') == len(acceptance.AREAS)
+    every = {f"r{n}-{a}": {"values": {"refused": []}} for n in (1, 2, 3) for a, _, _ in acceptance.AREAS}
+    assert acceptance.tally(every, [[], [], []])["goal"] is True
+    every["r1-sfx"] = {"values": {"refused": ["sfx_step", "sfx_dash"]}}
+    first = acceptance.tally(every, [["sfx_step", "nara_run"], [], []])["rounds"][0]
+    assert first["accepted"] == 23
+    del every["r2-bgm"]
+    assert acceptance.tally(every, [[], [], []])["goal"] == "incompleto"

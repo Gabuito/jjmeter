@@ -30,6 +30,7 @@ python -m bench.calibration.second out/calibracao2     # segunda, um item por ve
 python -m bench.vices PASTA_DOS_MUNDOS out/ensaio     # o que o agente livre repete em bench/worlds
 python -m bench.session build --round 1 --a PASTA_A --b PASTA_B --about mundo.txt --seed 1 out/rodada1
 python -m bench.session tally --keys out/rodada1/key.json --answers respostas/*.json
+python -m bench.acceptance build out/aceite PASTA_1 PASTA_2 PASTA_3   # quais peças a pessoa aceita sem ajuste
 
 python -m pytest
 ```
